@@ -1,6 +1,7 @@
 package com.example.jwt.service;
 
 import com.example.jwt.exception.UserAlreadyExistsException;
+import com.example.jwt.model.Role;
 import com.example.jwt.model.User;
 import com.example.jwt.repository.UserRepository;
 import jakarta.annotation.PostConstruct;
@@ -20,7 +21,7 @@ public class UserService {
         System.out.println("USER SERVICE LOADED");
     }
 
-    public User registerUser(String username, String rawPassword) {
+    public User registerUser(String username, String rawPassword, Role role) {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new UserAlreadyExistsException(username);
         }
@@ -28,6 +29,7 @@ public class UserService {
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(rawPassword));
+        user.setRole(role != null ? role : Role.USER);
 
         return userRepository.save(user);
     }

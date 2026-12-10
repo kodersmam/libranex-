@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService, getApiErrorMessage, isUserAlreadyExistsError } from './auth.service';
+import { AuthService, UserRole, getApiErrorMessage, isUserAlreadyExistsError } from './auth.service';
 
 @Component({
   selector: 'app-register',
@@ -15,6 +15,7 @@ export class RegisterComponent {
   username = '';
   password = '';
   confirmPassword = '';
+  role: UserRole = 'USER';
   showPassword = false;
   error = '';
   success = '';
@@ -43,7 +44,7 @@ export class RegisterComponent {
 
     this.loading = true;
 
-    this.authService.register(this.username.trim(), this.password).subscribe({
+    this.authService.register(this.username.trim(), this.password, this.role).subscribe({
       next: (response) => {
         this.loading = false;
         this.success = response.message || 'Konto zostało utworzone pomyślnie!';

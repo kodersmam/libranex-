@@ -1,6 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, of, shareReplay, tap, throwError } from 'rxjs';
+
+export type UserRole = 'USER' | 'ADMIN' | 'SUPER_USER';
 
 export interface UserProfile {
   id: number;
@@ -12,11 +14,20 @@ export interface RegisterResponse {
   message: string;
 }
 
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
 export interface ApiErrorResponse {
   error?: string;
   message?: string;
   username?: string;
 }
+
+const ACCESS_TOKEN_KEY = 'token';
+const REFRESH_TOKEN_KEY = 'refreshToken';
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -49,22 +60,41 @@ export function isUserAlreadyExistsError(error: unknown): boolean {
 export class AuthService {
   private apiUrl = '/api/auth';
   private apiBaseUrl = '/api';
+  private refreshRequest$: Observable<TokenResponse> | null = null;
 
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
 
-  register(username: string, password: string): Observable<RegisterResponse> {
-    return this.http.post<RegisterResponse>(`${this.apiUrl}/register`, { username, password });
+  register(username: string, password: string, role: UserRole): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${this.apiUrl}/register`, { username, password, role });
   }
 
-  login(username: string, password: string): Observable<{ token: string }> {
-    return this.http.post<{ token: string }>(`${this.apiUrl}/login`, { username, password }).pipe(
-      tap((res) => {
-        if (!res?.token) {
-          throw new Error('Brak tokena w odpowiedzi serwera');
-        }
-        localStorage.setItem('token', res.token);
-      }),
+  login(username: string, password: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>(`${this.apiUrl}/login`, { username, password }).pipe(
+      tap((res) => this.storeTokens(res)),
     );
+  }
+
+  refreshTokens(): Observable<TokenResponse> {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      return throwError(() => new Error('Brak refresh tokena'));
+    }
+
+    if (this.refreshRequest$) {
+      return this.refreshRequest$;
+    }
+
+    this.refreshRequest$ = this.http
+      .post<TokenResponse>(`${this.apiUrl}/refresh`, { refreshToken })
+      .pipe(
+        tap((res) => this.storeTokens(res)),
+        finalize(() => {
+          this.refreshRequest$ = null;
+        }),
+        shareReplay(1),
+      );
+
+    return this.refreshRequest$;
   }
 
   getProfile(): Observable<UserProfile> {
@@ -75,15 +105,39 @@ export class AuthService {
     return this.http.get(`${this.apiBaseUrl}/hello`, { responseType: 'text' });
   }
 
-  logout() {
-    localStorage.removeItem('token');
+  logout(): Observable<unknown> {
+    const refreshToken = this.getRefreshToken();
+    this.clearTokens();
+
+    if (!refreshToken) {
+      return of(null);
+    }
+
+    return this.http.post(`${this.apiUrl}/logout`, { refreshToken });
+  }
+
+  storeTokens(tokens: TokenResponse) {
+    if (!tokens?.accessToken || !tokens?.refreshToken) {
+      throw new Error('Brak tokenów w odpowiedzi serwera');
+    }
+    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  }
+
+  clearTokens() {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
   }
 
   getToken() {
-    return localStorage.getItem('token');
+    return localStorage.getItem(ACCESS_TOKEN_KEY);
+  }
+
+  getRefreshToken() {
+    return localStorage.getItem(REFRESH_TOKEN_KEY);
   }
 
   isLoggedIn(): boolean {
-    return !!this.getToken();
+    return !!this.getToken() || !!this.getRefreshToken();
   }
 }

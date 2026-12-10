@@ -122,6 +122,45 @@
             required />
         </label>
 
+        <fieldset class="role-fieldset">
+          <legend class="field-label">Rola konta</legend>
+          <div class="role-options">
+            <label class="role-option">
+              <input
+                type="radio"
+                name="role"
+                value="USER"
+                [(ngModel)]="role" />
+              <span class="role-option-body">
+                <span class="role-option-title">Użytkownik</span>
+                <span class="role-option-desc">Standardowy dostęp do panelu biblioteki</span>
+              </span>
+            </label>
+            <label class="role-option">
+              <input
+                type="radio"
+                name="role"
+                value="ADMIN"
+                [(ngModel)]="role" />
+              <span class="role-option-body">
+                <span class="role-option-title">Administrator</span>
+                <span class="role-option-desc">Rozszerzone uprawnienia w systemie</span>
+              </span>
+            </label>
+            <label class="role-option">
+              <input
+                type="radio"
+                name="role"
+                value="SUPER_USER"
+                [(ngModel)]="role" />
+              <span class="role-option-body">
+                <span class="role-option-title">Super User</span>
+                <span class="role-option-desc">Zaawansowane uprawnienia operacyjne w systemie</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <label class="show-password">
           <input type="checkbox" [(ngModel)]="showPassword" name="showPassword" />
           Pokaż hasła

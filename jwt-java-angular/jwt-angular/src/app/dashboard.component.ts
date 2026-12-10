@@ -114,8 +114,22 @@ export class DashboardComponent implements OnInit {
     const labels: Record<string, string> = {
       USER: 'Użytkownik',
       ADMIN: 'Administrator',
+      SUPER_USER: 'Super User',
     };
     return labels[this.roleLabel()] ?? this.roleLabel();
+  }
+
+  isAdmin(): boolean {
+    return this.roleLabel() === 'ADMIN';
+  }
+
+  isSuperUser(): boolean {
+    return this.roleLabel() === 'SUPER_USER';
+  }
+
+  panelTitle(): string {
+    if (this.isSuperUser()) return 'Panel super usera';
+    return this.isAdmin() ? 'Panel administratora' : 'Panel użytkownika';
   }
 
   greeting(): string {
@@ -152,7 +166,9 @@ export class DashboardComponent implements OnInit {
   }
 
   logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.authService.logout().subscribe({
+      complete: () => this.router.navigate(['/login']),
+      error: () => this.router.navigate(['/login']),
+    });
   }
 }

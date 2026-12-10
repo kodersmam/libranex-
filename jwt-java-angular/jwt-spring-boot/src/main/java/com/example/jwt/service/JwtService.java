@@ -9,11 +9,13 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
 
 @Service
 public class JwtService {
+
+    private static final String TOKEN_TYPE_CLAIM = "typ";
+    private static final String ACCESS_TOKEN_TYPE = "access";
 
     @Value("${jwt.secret}")
     private String secret;
@@ -25,9 +27,9 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public String generateAccessToken(UserDetails userDetails) {
         return Jwts.builder()
-                .claims(new HashMap<>())
+                .claims(Map.of(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE))
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
@@ -35,13 +37,23 @@ public class JwtService {
                 .compact();
     }
 
+    public long getAccessTokenExpirationSeconds() {
+        return expiration / 1000;
+    }
+
     public String extractUsername(String token) {
         return extractAllClaims(token).getSubject();
     }
 
+    public boolean isAccessToken(String token) {
+        String tokenType = extractAllClaims(token).get(TOKEN_TYPE_CLAIM, String.class);
+        // Starsze tokeny bez claimu "typ" traktujemy jako access (kompatybilność wsteczna).
+        return tokenType == null || ACCESS_TOKEN_TYPE.equals(tokenType);
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
     }
 
     private Claims extractAllClaims(String token) {

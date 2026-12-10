@@ -20,9 +20,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
 jwt:
   secret: superTajneHaslo1234567890SuperTajneHaslo1234567890ZmienToNaCosMocnego2026
-  expiration: 86400000
+  expiration: 900000        # access token: 15 minut
+  refresh-expiration: 604800000  # refresh token: 7 dni
 
 logging:
   level:

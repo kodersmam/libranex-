@@ -45,7 +45,7 @@
           </span>
           <div>
             <p class="brand-title">Biblioteka</p>
-            <p class="brand-subtitle">Panel użytkownika</p>
+            <p class="brand-subtitle">{{ panelTitle() }}</p>
           </div>
         </div>
 
@@ -65,11 +65,19 @@
             <p class="logged-as">
               Zalogowany jako
               <strong>{{ currentUser.username }}</strong>
+              · {{ roleLabelPl() }}
             </p>
           </div>
-          <button type="button" class="logout-btn" (click)="logout()">
-            Wyloguj
-          </button>
+          <div class="topbar-user" aria-label="Zalogowany użytkownik">
+            <span class="avatar avatar--topbar" aria-hidden="true">{{ initials() }}</span>
+            <div class="topbar-user-meta">
+              <span class="topbar-user-name">{{ currentUser.username }}</span>
+              <span class="topbar-user-role">{{ roleLabelPl() }}</span>
+            </div>
+            <button type="button" class="logout-btn" (click)="logout()">
+              Wyloguj
+            </button>
+          </div>
         </header>
 
         <main class="dashboard-main">
@@ -77,7 +85,80 @@
             <span class="success-icon" aria-hidden="true">✓</span>
             <div>
               <p class="success-title">Zalogowano pomyślnie!</p>
-              <p class="success-text">Twoja sesja JWT jest aktywna. Witaj w panelu biblioteki.</p>
+              <p class="success-text">
+                Witaj, <strong>{{ currentUser.username }}</strong>
+                (ID #{{ currentUser.id }}, {{ roleLabelPl() }}).
+                Twoja sesja JWT jest aktywna.
+              </p>
+            </div>
+          </section>
+
+          <section class="logged-user-panel" aria-label="Informacje o zalogowanym użytkowniku">
+            <div class="logged-user-panel-header">
+              <span class="avatar avatar--panel" aria-hidden="true">{{ initials() }}</span>
+              <div>
+                <p class="logged-user-kicker">Zalogowany użytkownik</p>
+                <h2 class="logged-user-name">{{ currentUser.username }}</h2>
+              </div>
+            </div>
+            <dl class="logged-user-grid">
+              <div>
+                <dt>Nazwa użytkownika</dt>
+                <dd>{{ currentUser.username }}</dd>
+              </div>
+              <div>
+                <dt>ID konta</dt>
+                <dd>#{{ currentUser.id }}</dd>
+              </div>
+              <div>
+                <dt>Rola</dt>
+                <dd>
+                  <span
+                    class="role-badge"
+                    [class.role-badge--admin]="isAdmin()"
+                    [class.role-badge--super-user]="isSuperUser()">
+                    {{ roleLabelPl() }}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Status sesji</dt>
+                <dd>
+                  <span class="session-badge" [class.session-badge--active]="session()?.isValid">
+                    {{ sessionStatusLabel() }}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>Logowanie</dt>
+                <dd>{{ formatDateTime(session()?.issuedAt ?? null) }}</dd>
+              </div>
+              <div>
+                <dt>Token wygasa</dt>
+                <dd>{{ formatDateTime(session()?.expiresAt ?? null) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section
+            class="role-banner"
+            [class.role-banner--admin]="isAdmin()"
+            [class.role-banner--super-user]="isSuperUser()"
+            aria-label="Informacja o roli">
+            <span class="role-banner-icon" aria-hidden="true">
+              {{ isSuperUser() ? '◆' : isAdmin() ? '★' : '●' }}
+            </span>
+            <div>
+              <p class="role-banner-title">Twoja rola: {{ roleLabelPl() }}</p>
+              <p class="role-banner-text">
+                @if (isSuperUser()) {
+                  Masz zaawansowane uprawnienia super usera w systemie biblioteki.
+                } @else if (isAdmin()) {
+                  Masz uprawnienia administratora w systemie biblioteki.
+                } @else {
+                  Masz standardowe uprawnienia użytkownika w systemie biblioteki.
+                }
+              </p>
             </div>
           </section>
 
@@ -94,7 +175,12 @@
               </p>
               <div class="user-hero-tags">
                 <span class="tag">ID #{{ currentUser.id }}</span>
-                <span class="tag tag--role">{{ roleLabelPl() }}</span>
+                <span
+                  class="tag tag--role"
+                  [class.tag--role-admin]="isAdmin()"
+                  [class.tag--role-super-user]="isSuperUser()">
+                  {{ roleLabelPl() }}
+                </span>
               </div>
             </div>
           </section>
@@ -128,7 +214,14 @@
                 </div>
                 <div>
                   <dt>Rola</dt>
-                  <dd><span class="role-badge">{{ roleLabelPl() }}</span></dd>
+                  <dd>
+                    <span
+                      class="role-badge"
+                      [class.role-badge--admin]="isAdmin()"
+                      [class.role-badge--super-user]="isSuperUser()">
+                      {{ roleLabelPl() }}
+                    </span>
+                  </dd>
                 </div>
                 <div>
                   <dt>Dane pobrane</dt>
